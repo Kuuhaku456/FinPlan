@@ -1,7 +1,10 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:celeng_id/screens/transactions_page.dart' as tx;
 
 import '../../../models/job_offer.dart';
 
@@ -12,7 +15,6 @@ import '../../../screens/profile_page.dart';
 import '../../../screens/savings_detail_page.dart';
 import '../../../screens/savings_page.dart';
 import '../../../screens/sisa_uang_page.dart';
-import '../../../screens/transactions_page.dart';
 
 import '../../../state/finance_plan_notifier.dart';
 import '../../../state/job_offer_notifier.dart';
@@ -31,9 +33,14 @@ import '../providers/finance_shell_provider.dart';
 
 import 'dashboard_page.dart';
 
-// ============================================================
-// FINANCE SHELL
-// ============================================================
+// =====================================================
+// FINPLAN - FINANCE SHELL
+// =====================================================
+// 0. Home      : Dashboard
+// 1. Planner   : Financial Planning & Smart Balance
+// 2. Transaksi : Transaction Management
+// 3. Profil    : Profile & Settings
+// =====================================================
 
 class FinanceShell extends ConsumerStatefulWidget {
   const FinanceShell({super.key});
@@ -44,14 +51,10 @@ class FinanceShell extends ConsumerStatefulWidget {
   }
 }
 
-// ============================================================
-// FINANCE SHELL STATE
-// ============================================================
-
 class _FinanceShellState extends ConsumerState<FinanceShell> {
-  // ==========================================================
+  // ===================================================
   // INITIALIZATION
-  // ==========================================================
+  // ===================================================
 
   @override
   void initState() {
@@ -59,63 +62,69 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-
       unawaited(_loadExtras());
     });
   }
 
   Future<void> _loadExtras() async {
-    // Mengaktifkan sinkronisasi transaksi ke Riverpod.
     ref.read(transactionStateProvider);
 
-    // Memuat Kantong Tabungan.
     try {
-      await ref.read(savingsStateProvider.notifier).loadGoals();
+      await ref
+          .read(savingsStateProvider.notifier)
+          .loadGoals();
     } catch (_) {
-      // Gagal memuat tabungan tidak menghentikan aplikasi.
+      // Pertahankan navigasi jika loading gagal.
     }
 
     if (!mounted) return;
 
-    // Memuat data tawaran kerja.
     try {
-      await ref.read(jobOffersProvider.notifier).initialize();
+      await ref
+          .read(jobOffersProvider.notifier)
+          .initialize();
     } catch (_) {
-      // Planner tetap dapat digunakan.
+      // Pertahankan navigasi jika loading gagal.
     }
   }
 
-  // ==========================================================
-  // LIGHT / DARK MODE
-  // ==========================================================
+  // ===================================================
+  // LIGHT MODE & DARK MODE
+  // ===================================================
 
   Future<void> _toggleTheme() async {
-    if (ref.read(financeShellUiProvider).isChangingTheme) {
-      return;
-    }
+    final currentShell = ref.read(financeShellUiProvider);
 
-    ref.read(financeShellUiProvider.notifier).setChangingTheme(true);
+    if (currentShell.isChangingTheme) return;
+
+    ref
+        .read(financeShellUiProvider.notifier)
+        .setChangingTheme(true);
 
     try {
       await ref
           .read(appSettingsProvider.notifier)
           .toggleTheme(Theme.of(context).brightness);
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal mengganti tema aplikasi.')),
-        );
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mengganti tema aplikasi.'),
+        ),
+      );
     } finally {
       if (mounted) {
-        ref.read(financeShellUiProvider.notifier).setChangingTheme(false);
+        ref
+            .read(financeShellUiProvider.notifier)
+            .setChangingTheme(false);
       }
     }
   }
 
-  // ==========================================================
+  // ===================================================
   // PROFILE
-  // ==========================================================
+  // ===================================================
 
   Future<void> _openProfile() async {
     final store = ref.read(finPlanProfileStoreProvider);
@@ -123,7 +132,9 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     FinPlanProfile profile;
 
     try {
-      profile = await ref.read(finPlanProfileProvider.future);
+      profile = await ref.read(
+        finPlanProfileProvider.future,
+      );
     } catch (_) {
       profile = const FinPlanProfile();
     }
@@ -146,40 +157,48 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     }
   }
 
-  // ==========================================================
+  // ===================================================
   // SETTINGS
-  // ==========================================================
+  // ===================================================
 
   Future<void> _openSettings() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Pengaturan')),
-            body: SafeArea(child: const SettingsPage()),
+            appBar: AppBar(
+              title: const Text('Pengaturan'),
+            ),
+            body: const SafeArea(
+              child: SettingsPage(),
+            ),
           );
         },
       ),
     );
   }
 
-  // ==========================================================
-  // TAMBAH / EDIT KANTONG TABUNGAN
-  // ==========================================================
+  // ===================================================
+  // ADD / EDIT SAVINGS GOAL
+  // ===================================================
 
-  Future<void> _openSavingsForm({String? goalId}) async {
+  Future<void> _openSavingsForm({
+    String? goalId,
+  }) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) {
-          return AddSavingsGoalPage(goalId: goalId);
+          return AddSavingsGoalPage(
+            goalId: goalId,
+          );
         },
       ),
     );
   }
 
-  // ==========================================================
-  // DETAIL KANTONG TABUNGAN
-  // ==========================================================
+  // ===================================================
+  // SAVINGS DETAIL
+  // ===================================================
 
   Future<void> _openSavingsDetail(String goalId) async {
     await Navigator.of(context).push<bool>(
@@ -196,9 +215,9 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
-  // HALAMAN KANTONG TABUNGAN
-  // ==========================================================
+  // ===================================================
+  // KANTONG TABUNGAN
+  // ===================================================
 
   Future<void> _openSavingsPage() async {
     await Navigator.of(context).push<void>(
@@ -217,9 +236,9 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
-  // BUDGET PLANNER
-  // ==========================================================
+  // ===================================================
+  // RENCANA & ANGGARAN
+  // ===================================================
 
   Future<void> _openBudgetPlanner() async {
     final initialPlan = ref.read(financePlanProvider);
@@ -243,15 +262,21 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
       MaterialPageRoute<void>(
         builder: (_) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Rencana & Anggaran')),
+            appBar: AppBar(
+              title: const Text('Rencana & Anggaran'),
+            ),
             body: SafeArea(
               child: Consumer(
                 builder: (context, ref, _) {
-                  final current = ref.watch(financePlanProvider) ?? initialPlan;
+                  final current =
+                      ref.watch(financePlanProvider) ??
+                      initialPlan;
 
                   return PlannerPage(
                     plan: current,
-                    onSave: ref.read(financePlanProvider.notifier).savePlan,
+                    onSave: ref
+                        .read(financePlanProvider.notifier)
+                        .savePlan,
                   );
                 },
               ),
@@ -262,23 +287,29 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
+  // ===================================================
   // KALKULATOR GAJI
-  // ==========================================================
+  // ===================================================
 
   Future<void> _openSalaryCalculator() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Kalkulator Gaji')),
+            appBar: AppBar(
+              title: const Text('Kalkulator Gaji'),
+            ),
             body: SafeArea(
               child: Consumer(
                 builder: (context, ref, _) {
                   final salary =
-                      ref.watch(financePlanProvider)?.totalMonthlyIncome ?? 0;
+                      ref.watch(financePlanProvider)
+                              ?.totalMonthlyIncome ??
+                          0;
 
-                  return SalaryCalculatorSection(initialMonthlySalary: salary);
+                  return SalaryCalculatorSection(
+                    initialMonthlySalary: salary,
+                  );
                 },
               ),
             ),
@@ -288,9 +319,9 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
+  // ===================================================
   // SIMULASI SISA UANG
-  // ==========================================================
+  // ===================================================
 
   Future<void> _openSisaUangSimulator() async {
     await Navigator.of(context).push<void>(
@@ -302,37 +333,45 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
-  // TAMBAH / EDIT TAWARAN KERJA
-  // ==========================================================
+  // ===================================================
+  // ADD / EDIT JOB OFFER
+  // ===================================================
 
-  Future<void> _openJobOfferForm({JobOffer? offer}) async {
+  Future<void> _openJobOfferForm({
+    JobOffer? offer,
+  }) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) {
-          return AddJobOfferPage(initialOffer: offer);
+          return AddJobOfferPage(
+            initialOffer: offer,
+          );
         },
       ),
     );
   }
 
-  // ==========================================================
-  // HALAMAN TAWARAN KERJA
-  // ==========================================================
+  // ===================================================
+  // PERBANDINGAN TAWARAN KERJA
+  // ===================================================
 
   Future<void> _openJobOffers() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Tawaran Kerja')),
+            appBar: AppBar(
+              title: const Text('Tawaran Kerja'),
+            ),
             body: SafeArea(
               child: JobOffersPage(
                 onAdd: () {
                   unawaited(_openJobOfferForm());
                 },
                 onEdit: (offer) {
-                  unawaited(_openJobOfferForm(offer: offer));
+                  unawaited(
+                    _openJobOfferForm(offer: offer),
+                  );
                 },
               ),
             ),
@@ -342,9 +381,9 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
     );
   }
 
-  // ==========================================================
-  // BUILD FINANCE SHELL
-  // ==========================================================
+  // ===================================================
+  // MAIN BUILD
+  // ===================================================
 
   @override
   Widget build(BuildContext context) {
@@ -352,47 +391,55 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
 
     final shell = ref.watch(financeShellUiProvider);
 
-    final fontScale = ref.watch(appSettingsProvider).fontScale;
+    final fontScale =
+        ref.watch(appSettingsProvider).fontScale;
 
-    final profile = ref
-        .watch(finPlanProfileProvider)
-        .when(
-          data: (value) => value,
-          loading: () => const FinPlanProfile(),
-          error: (_, _) => const FinPlanProfile(),
-        );
-
-    // ========================================================
-    // LOADING FINANCE PLAN
-    // ========================================================
+    final profile = ref.watch(finPlanProfileProvider).when(
+      data: (value) => value,
+      loading: () => const FinPlanProfile(),
+      error: (_, _) => const FinPlanProfile(),
+    );
 
     if (plan == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
 
     final scheme = Theme.of(context).colorScheme;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
 
-    // ========================================================
-    // DAFTAR HALAMAN UTAMA
-    // ========================================================
+    // =================================================
+    // MAIN PAGES
+    // =================================================
 
     final pages = <Widget>[
-      // ======================================================
-      // TAB 1: HOME
-      // ======================================================
+      // ===============================================
+      // TAB 1: HOME - DASHBOARD
+      // ===============================================
 
       DashboardPage(
         plan: plan,
         onOpenPlanner: () {
-          ref.read(financeShellUiProvider.notifier).selectTab(1);
+          ref
+              .read(financeShellUiProvider.notifier)
+              .selectTab(1);
+        },
+        onOpenTransactions: () {
+          ref
+              .read(financeShellUiProvider.notifier)
+              .selectTab(2);
         },
       ),
 
-      // ======================================================
+      // ===============================================
       // TAB 2: PLANNER
-      // ======================================================
+      // ===============================================
+
       PlannerHubPage(
         plan: plan,
         onOpenBudget: () {
@@ -412,14 +459,19 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
         },
       ),
 
-      // ======================================================
+      // ===============================================
       // TAB 3: TRANSAKSI
-      // ======================================================
-      TransactionsPage(),
+      // ===============================================
+      // Import eksplisit menggunakan alias tx.
+      // State transaksi dikelola melalui Riverpod.
+      // ===============================================
 
-      // ======================================================
+      const tx.TransactionsPage(),
+
+      // ===============================================
       // TAB 4: PROFIL
-      // ======================================================
+      // ===============================================
+
       FinPlanProfileTab(
         profile: profile,
         onEditProfile: () {
@@ -431,15 +483,11 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
       ),
     ];
 
-    // ========================================================
-    // SCAFFOLD
-    // ========================================================
+    // =================================================
+    // MAIN SCAFFOLD
+    // =================================================
 
     return Scaffold(
-      // ======================================================
-      // APP BAR
-      // ======================================================
-
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
@@ -462,17 +510,26 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
 
             const Text(
               'FinPlan',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22),
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+              ),
             ),
           ],
         ),
 
         actions: [
           IconButton(
-            tooltip: isDark ? 'Light Mode' : 'Dark Mode',
-            onPressed: shell.isChangingTheme ? null : _toggleTheme,
+            tooltip: isDark
+                ? 'Light Mode'
+                : 'Dark Mode',
+            onPressed: shell.isChangingTheme
+                ? null
+                : _toggleTheme,
             icon: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              isDark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
             ),
           ),
 
@@ -480,24 +537,32 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
         ],
       ),
 
-      // ======================================================
+      // =================================================
       // BODY
-      // ======================================================
+      // =================================================
+
       body: SafeArea(
-        child: IndexedStack(index: shell.selectedIndex, children: pages),
+        child: IndexedStack(
+          index: shell.selectedIndex,
+          children: pages,
+        ),
       ),
 
-      // ======================================================
+      // =================================================
       // BOTTOM NAVIGATION
-      // ======================================================
+      // =================================================
+
       bottomNavigationBar: NavigationBar(
-        height: (72 * fontScale).clamp(72.0, 110.0).toDouble(),
+        height: (72 * fontScale)
+            .clamp(72.0, 110.0)
+            .toDouble(),
 
         selectedIndex: shell.selectedIndex,
 
         indicatorColor: scheme.primaryContainer,
 
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelBehavior:
+            NavigationDestinationLabelBehavior.alwaysShow,
 
         onDestinationSelected: ref
             .read(financeShellUiProvider.notifier)

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/money.dart';
 import '../../../models/finance_plan.dart';
 import '../../../widgets/savings_overview_card.dart';
+import 'smart_balance_page.dart';
 
 // ============================================================
 // PLANNER HUB PAGE
@@ -38,6 +39,17 @@ class PlannerHubPage extends StatelessWidget {
 
     final items = <_PlannerMenuItem>[
       _PlannerMenuItem(
+        icon: Icons.account_balance_wallet_rounded,
+        title: 'Smart Balance',
+        description: 'Pantau saldo aktual',
+        onTap: () {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(builder: (_) => const SmartBalancePage()),
+          );
+        },
+      ),
+      
+      _PlannerMenuItem(
         icon: Icons.pie_chart_outline_rounded,
         title: 'Anggaran',
         description: 'Pembagian gaji',
@@ -65,24 +77,18 @@ class PlannerHubPage extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final scale =
-            MediaQuery.textScalerOf(context).scale(16) / 16;
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
 
         final columns = constraints.maxWidth >= 850
             ? 4
             : constraints.maxWidth >= 480
-                ? 2
-                : (constraints.maxWidth < 345 || scale > 1.3)
-                    ? 1
-                    : 2;
+            ? 2
+            : (constraints.maxWidth < 345 || scale > 1.3)
+            ? 1
+            : 2;
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            18,
-            12,
-            18,
-            32,
-          ),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
           children: [
             // =================================================
             // HEADER
@@ -117,15 +123,11 @@ class PlannerHubPage extends StatelessWidget {
             // =================================================
             // KARTU PENGHASILAN BULANAN
             // =================================================
-
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF064E3B),
-                    Color(0xFF059669),
-                  ],
+                  colors: [Color(0xFF064E3B), Color(0xFF059669)],
                 ),
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -133,15 +135,11 @@ class PlannerHubPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Penghasilan Bulanan',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
                       ),
                       Icon(
                         Icons.account_balance_wallet_outlined,
@@ -195,7 +193,6 @@ class PlannerHubPage extends StatelessWidget {
             // =================================================
             // SIMULASI SISA UANG
             // =================================================
-
             Material(
               color: scheme.primaryContainer,
               borderRadius: BorderRadius.circular(22),
@@ -224,8 +221,7 @@ class PlannerHubPage extends StatelessWidget {
 
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Uang Sampai Gajian',
@@ -245,10 +241,7 @@ class PlannerHubPage extends StatelessWidget {
                         ),
                       ),
 
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        color: scheme.primary,
-                      ),
+                      Icon(Icons.arrow_forward_rounded, color: scheme.primary),
                     ],
                   ),
                 ),
@@ -260,17 +253,13 @@ class PlannerHubPage extends StatelessWidget {
             // =================================================
             // RINGKASAN KANTONG TABUNGAN
             // =================================================
-
-            SavingsOverviewCard(
-              onOpenSavings: onOpenSavings,
-            ),
+            SavingsOverviewCard(onOpenSavings: onOpenSavings),
 
             const SizedBox(height: 25),
 
             // =================================================
             // JELAJAHI FITUR
             // =================================================
-
             Text(
               'Jelajahi Fitur',
               style: theme.textTheme.titleLarge?.copyWith(
@@ -283,30 +272,22 @@ class PlannerHubPage extends StatelessWidget {
             // =================================================
             // GRID MENU
             // =================================================
-
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: items.length,
-              gridDelegate:
-                  SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 mainAxisExtent: columns == 1
-                    ? (130 * scale)
-                        .clamp(130.0, 195.0)
-                        .toDouble()
-                    : (175 * scale)
-                        .clamp(175.0, 290.0)
-                        .toDouble(),
+                    ? (130 * scale).clamp(130.0, 195.0).toDouble()
+                    : (175 * scale).clamp(175.0, 290.0).toDouble(),
               ),
               itemBuilder: (context, index) {
                 final item = items[index];
 
-                return _PlannerMenuTile(
-                  item: item,
-                );
+                return _PlannerMenuTile(item: item);
               },
             ),
           ],
@@ -339,9 +320,7 @@ class _PlannerMenuItem {
 // ============================================================
 
 class _PlannerMenuTile extends StatelessWidget {
-  const _PlannerMenuTile({
-    required this.item,
-  });
+  const _PlannerMenuTile({required this.item});
 
   final _PlannerMenuItem item;
 
@@ -360,24 +339,18 @@ class _PlannerMenuTile extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: BorderSide(
-              color: scheme.outlineVariant.withValues(
-                alpha: 0.5,
-              ),
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
           child: InkWell(
             onTap: item.onTap,
             child: Padding(
-              padding: EdgeInsets.all(
-                compact ? 11 : 14,
-              ),
+              padding: EdgeInsets.all(compact ? 11 : 14),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
                         width: compact ? 43 : 48,

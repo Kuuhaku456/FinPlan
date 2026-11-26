@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,22 +7,40 @@ import '../data/job_offer_repository.dart';
 import '../models/job_offer.dart';
 
 // ======================================================
-// FINPLAN - JOB OFFER RIVERPOD
+// FINPLAN - JOB OFFER RIVERPOD STATE MANAGEMENT
+// ======================================================
+//
+// Mengelola:
+// - Memuat tawaran kerja
+// - Menambahkan tawaran
+// - Memperbarui tawaran
+// - Mengarsipkan tawaran
+// - Memulihkan tawaran
+// - Menghapus tawaran
+// - Memeringkat tawaran
+//
+// Menggunakan Riverpod Notifier.
+// Tidak menggunakan ChangeNotifier atau setState.
+//
+// Repository tetap menggunakan format penyimpanan lama.
 // ======================================================
 
-// Repository yang sama dengan aplikasi sebelumnya.
-// Format penyimpanan tawaran kerja tidak berubah.
-final jobOfferRepositoryProvider = Provider<JobOfferRepository>((ref) {
+// ======================================================
+// REPOSITORY PROVIDER
+// ======================================================
+
+final jobOfferRepositoryProvider =
+    Provider<JobOfferRepository>((ref) {
   return JobOfferRepository();
 });
 
 // ======================================================
-// STATE
+// JOB OFFERS STATE
 // ======================================================
 
 class JobOffersState {
   const JobOffersState({
-    this.offers = const <JobOffer>[],
+    this.offers = const [],
     this.isLoading = false,
     this.isSaving = false,
     this.hasLoaded = false,
@@ -37,6 +56,10 @@ class JobOffersState {
   bool get isBusy => isLoading || isSaving;
 
   bool get hasError => errorMessage != null;
+
+  // ====================================================
+  // LIST TAWARAN
+  // ====================================================
 
   List<JobOffer> get allOffers {
     return List<JobOffer>.unmodifiable(offers);
@@ -54,26 +77,49 @@ class JobOffersState {
     );
   }
 
-  bool get hasActiveOffers => activeOffers.isNotEmpty;
-
-  bool get hasArchivedOffers => archivedOffers.isNotEmpty;
+  // ====================================================
+  // COUNTERS
+  // ====================================================
 
   int get totalOffers => offers.length;
 
-  int get activeCount => activeOffers.length;
-
-  int get archivedCount => archivedOffers.length;
-
-  int get evaluatedOffersCount {
-    return activeOffers.where((offer) => offer.worthScore != null).length;
+  int get activeCount {
+    return offers.where(
+      (offer) => !offer.isArchived,
+    ).length;
   }
 
+  int get archivedCount {
+    return offers.where(
+      (offer) => offer.isArchived,
+    ).length;
+  }
+
+  int get evaluatedOffersCount {
+    return offers.where((offer) {
+      return !offer.isArchived &&
+          offer.worthScore != null;
+    }).length;
+  }
+
+  bool get hasActiveOffers => activeCount > 0;
+
+  bool get hasArchivedOffers => archivedCount > 0;
+
+  // ====================================================
+  // RANKING
+  // ====================================================
+
   List<JobOffer> get rankedActiveOffers {
-    return List<JobOffer>.unmodifiable(JobOffer.rankOffers(activeOffers));
+    return List<JobOffer>.unmodifiable(
+      JobOffer.rankOffers(activeOffers),
+    );
   }
 
   List<JobOffer> get rankedAllOffers {
-    return List<JobOffer>.unmodifiable(JobOffer.rankOffers(allOffers));
+    return List<JobOffer>.unmodifiable(
+      JobOffer.rankOffers(allOffers),
+    );
   }
 
   JobOffer? get bestRatedOffer {
@@ -82,29 +128,39 @@ class JobOffersState {
         return offer;
       }
     }
+
     return null;
   }
 
   double? get averageWorthScore {
-    final evaluated = activeOffers
-        .where((offer) => offer.worthScore != null)
-        .toList();
-
-    if (evaluated.isEmpty) return null;
+    final evaluated = activeOffers.where(
+      (offer) => offer.worthScore != null,
+    );
 
     var total = 0.0;
+    var count = 0;
 
     for (final offer in evaluated) {
       total += offer.worthScore!;
+      count++;
     }
 
-    return total / evaluated.length;
+    if (count == 0) return null;
+
+    return total / count;
   }
+
+  // ====================================================
+  // FIND & FILTER
+  // ====================================================
 
   JobOffer? findOfferById(String id) {
     for (final offer in offers) {
-      if (offer.id == id) return offer;
+      if (offer.id == id) {
+        return offer;
+      }
     }
+
     return null;
   }
 
@@ -114,10 +170,18 @@ class JobOffersState {
   }) {
     final query = company.trim().toLowerCase();
 
-    final source = includeArchived ? allOffers : activeOffers;
+    final source = includeArchived
+        ? allOffers
+        : activeOffers;
+
+    if (query.isEmpty) return source;
 
     return List<JobOffer>.unmodifiable(
-      source.where((offer) => offer.company.toLowerCase().contains(query)),
+      source.where(
+        (offer) => offer.company
+            .toLowerCase()
+            .contains(query),
+      ),
     );
   }
 
@@ -125,12 +189,20 @@ class JobOffersState {
     JobWorthVerdict verdict, {
     bool includeArchived = false,
   }) {
-    final source = includeArchived ? allOffers : activeOffers;
+    final source = includeArchived
+        ? allOffers
+        : activeOffers;
 
     return List<JobOffer>.unmodifiable(
-      source.where((offer) => offer.worthVerdict == verdict),
+      source.where(
+        (offer) => offer.worthVerdict == verdict,
+      ),
     );
   }
+
+  // ====================================================
+  // COPY WITH
+  // ====================================================
 
   JobOffersState copyWith({
     List<JobOffer>? offers,
@@ -147,7 +219,9 @@ class JobOffersState {
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       hasLoaded: hasLoaded ?? this.hasLoaded,
-      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      errorMessage: clearError
+          ? null
+          : errorMessage ?? this.errorMessage,
     );
   }
 }
@@ -156,19 +230,23 @@ class JobOffersState {
 // RIVERPOD PROVIDER
 // ======================================================
 
-final jobOffersProvider = NotifierProvider<JobOffersNotifier, JobOffersState>(
+final jobOffersProvider =
+    NotifierProvider<JobOffersNotifier, JobOffersState>(
   JobOffersNotifier.new,
 );
 
 // ======================================================
-// NOTIFIER
+// JOB OFFERS NOTIFIER
 // ======================================================
 
 class JobOffersNotifier extends Notifier<JobOffersState> {
   Future<void> _operationQueue = Future<void>.value();
+
   bool _disposed = false;
 
-  JobOfferRepository get _repository => ref.read(jobOfferRepositoryProvider);
+  JobOfferRepository get _repository {
+    return ref.read(jobOfferRepositoryProvider);
+  }
 
   @override
   JobOffersState build() {
@@ -181,22 +259,31 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
     return const JobOffersState();
   }
 
-  // Menjalankan operasi berurutan untuk mencegah
-  // perubahan state saling menimpa.
-  Future<T> _runExclusive<T>(Future<T> Function() operation) async {
-    final previous = _operationQueue;
-    final completer = Completer<void>();
+  // ====================================================
+  // SERIALIZED OPERATIONS
+  // ====================================================
 
-    _operationQueue = completer.future;
+  Future<T> _runExclusive<T>(
+    Future<T> Function() operation,
+  ) {
+    final completer = Completer<T>();
 
-    await previous;
+    _operationQueue = _operationQueue.then((_) async {
+      try {
+        final result = await operation();
 
-    try {
-      return await operation();
-    } finally {
-      completer.complete();
-    }
+        completer.complete(result);
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+
+    return completer.future;
   }
+
+  // ====================================================
+  // ERROR HANDLING
+  // ====================================================
 
   String _describeError(Object error) {
     if (error is JobOfferRepositoryException) {
@@ -204,45 +291,54 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
     }
 
     if (error is ArgumentError) {
-      return error.message?.toString() ?? 'Data tawaran kerja tidak valid.';
+      return error.message?.toString() ??
+          'Data tawaran kerja tidak valid.';
     }
 
     if (error is StateError) {
       return error.message;
     }
 
-    return 'Gagal memproses tawaran kerja: $error';
+    return 'Terjadi kesalahan saat memproses '
+        'tawaran kerja: $error';
   }
 
   void clearError() {
-    if (_disposed || state.errorMessage == null) {
-      return;
-    }
+    if (_disposed) return;
 
     state = state.copyWith(clearError: true);
   }
 
   // ====================================================
-  // LOAD
+  // INITIALIZE
   // ====================================================
 
-  Future<bool> initialize() => loadOffers();
+  Future<bool> initialize() {
+    return loadOffers();
+  }
 
-  Future<bool> refresh() => loadOffers();
+  // ====================================================
+  // LOAD OFFERS
+  // ====================================================
 
   Future<bool> loadOffers() {
     return _runExclusive(() async {
       if (_disposed) return false;
 
-      state = state.copyWith(isLoading: true, clearError: true);
+      state = state.copyWith(
+        isLoading: true,
+        clearError: true,
+      );
 
       try {
-        final loaded = await _repository.loadOffers(includeArchived: true);
+        final offers = await _repository.loadOffers(
+          includeArchived: true,
+        );
 
         if (_disposed) return false;
 
         state = state.copyWith(
-          offers: loaded,
+          offers: offers,
           hasLoaded: true,
           clearError: true,
         );
@@ -250,33 +346,53 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
         return true;
       } catch (error) {
         if (!_disposed) {
-          state = state.copyWith(errorMessage: _describeError(error));
+          state = state.copyWith(
+            errorMessage: _describeError(error),
+          );
         }
 
         return false;
       } finally {
         if (!_disposed) {
-          state = state.copyWith(isLoading: false);
+          state = state.copyWith(
+            isLoading: false,
+          );
         }
       }
     });
   }
 
   // ====================================================
+  // REFRESH
+  // ====================================================
+
+  Future<bool> refresh() {
+    return loadOffers();
+  }
+
+  // ====================================================
   // MUTATION HELPER
   // ====================================================
 
-  Future<bool> _performMutation(Future<void> Function() mutation) {
+  Future<bool> _performMutation(
+    Future<void> Function() operation,
+  ) {
     return _runExclusive(() async {
       if (_disposed) return false;
 
-      state = state.copyWith(isSaving: true, clearError: true);
+      state = state.copyWith(
+        isSaving: true,
+        clearError: true,
+      );
 
       try {
-        await mutation();
+        await operation();
 
-        // Reload setelah perubahan berhasil disimpan.
-        final refreshed = await _repository.loadOffers(includeArchived: true);
+        // Muat ulang dari repository agar seluruh
+        // perubahan dan arsip selalu sinkron.
+        final refreshed = await _repository.loadOffers(
+          includeArchived: true,
+        );
 
         if (_disposed) return false;
 
@@ -289,13 +405,17 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
         return true;
       } catch (error) {
         if (!_disposed) {
-          state = state.copyWith(errorMessage: _describeError(error));
+          state = state.copyWith(
+            errorMessage: _describeError(error),
+          );
         }
 
         return false;
       } finally {
         if (!_disposed) {
-          state = state.copyWith(isSaving: false);
+          state = state.copyWith(
+            isSaving: false,
+          );
         }
       }
     });
@@ -322,7 +442,7 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
   }
 
   // ====================================================
-  // SAVE (CREATE OR UPDATE)
+  // SAVE OR UPDATE
   // ====================================================
 
   Future<bool> saveOffer(JobOffer offer) {
@@ -369,24 +489,34 @@ class JobOffersNotifier extends Notifier<JobOffersState> {
   }
 
   // ====================================================
-  // HELPERS
+  // FIND OFFER
   // ====================================================
 
   JobOffer? findOfferById(String id) {
     return state.findOfferById(id);
   }
 
+  // ====================================================
+  // FILTER HELPERS
+  // ====================================================
+
   List<JobOffer> offersByCompany(
     String company, {
     bool includeArchived = false,
   }) {
-    return state.offersByCompany(company, includeArchived: includeArchived);
+    return state.offersByCompany(
+      company,
+      includeArchived: includeArchived,
+    );
   }
 
   List<JobOffer> offersByVerdict(
     JobWorthVerdict verdict, {
     bool includeArchived = false,
   }) {
-    return state.offersByVerdict(verdict, includeArchived: includeArchived);
+    return state.offersByVerdict(
+      verdict,
+      includeArchived: includeArchived,
+    );
   }
 }

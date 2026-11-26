@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +18,8 @@ import '../models/savings_goal.dart';
 // Format data yang tersimpan tetap digunakan.
 // =====================================================
 
-final savingsRepositoryV2Provider = Provider<SavingsRepository>((ref) {
+final savingsRepositoryV2Provider =
+    Provider<SavingsRepository>((ref) {
   return SavingsRepository();
 });
 
@@ -85,7 +87,8 @@ class SavingsV2State {
   }
 
   List<SavingsMovement> historyForGoal(String id) {
-    return historyCache[id] ?? const <SavingsMovement>[];
+    return historyCache[id] ??
+        const <SavingsMovement>[];
   }
 
   bool isLoadingHistory(String id) {
@@ -126,7 +129,8 @@ class SavingsV2State {
 // PROVIDER
 // =====================================================
 
-final savingsV2Provider = NotifierProvider<SavingsV2Notifier, SavingsV2State>(
+final savingsV2Provider =
+    NotifierProvider<SavingsV2Notifier, SavingsV2State>(
   SavingsV2Notifier.new,
 );
 
@@ -140,7 +144,8 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
 
   Future<void> _operationQueue = Future<void>.value();
 
-  SavingsRepository get _repository => ref.read(savingsRepositoryV2Provider);
+  SavingsRepository get _repository =>
+      ref.read(savingsRepositoryV2Provider);
 
   @override
   SavingsV2State build() {
@@ -151,7 +156,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // SERIAL OPERATION
   // ===================================================
 
-  Future<T> _serialized<T>(Future<T> Function() operation) async {
+  Future<T> _serialized<T>(
+    Future<T> Function() operation,
+  ) async {
     final previous = _operationQueue;
     final completed = Completer<void>();
 
@@ -176,7 +183,8 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
     }
 
     if (error is ArgumentError) {
-      return error.message?.toString() ?? 'Data tabungan tidak valid.';
+      return error.message?.toString() ??
+          'Data tabungan tidak valid.';
     }
 
     if (error is FormatException) {
@@ -190,7 +198,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // SUMMARY
   // ===================================================
 
-  SavingsSummary _calculateSummary(List<SavingsGoal> goals) {
+  SavingsSummary _calculateSummary(
+    List<SavingsGoal> goals,
+  ) {
     var totalSaved = 0;
     var totalTarget = 0;
     var active = 0;
@@ -225,10 +235,14 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // SORT HISTORY
   // ===================================================
 
-  List<SavingsMovement> _sortedHistory(List<SavingsMovement> movements) {
+  List<SavingsMovement> _sortedHistory(
+    List<SavingsMovement> movements,
+  ) {
     final sorted = [...movements];
 
-    sorted.sort((a, b) => b.date.compareTo(a.date));
+    sorted.sort(
+      (a, b) => b.date.compareTo(a.date),
+    );
 
     return List<SavingsMovement>.unmodifiable(sorted);
   }
@@ -238,7 +252,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<void> _readLatestGoals() async {
-    final goals = await _repository.getAllGoals(includeArchived: true);
+    final goals = await _repository.getAllGoals(
+      includeArchived: true,
+    );
 
     if (!ref.mounted) return;
 
@@ -262,21 +278,30 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // LOAD
   // ===================================================
 
-  Future<void> loadGoals({bool showLoading = true}) {
+  Future<void> loadGoals({
+    bool showLoading = true,
+  }) {
     return _serialized(() async {
       if (!ref.mounted) return;
 
-      state = state.copyWith(isLoading: showLoading, clearError: true);
+      state = state.copyWith(
+        isLoading: showLoading,
+        clearError: true,
+      );
 
       try {
         await _readLatestGoals();
       } catch (error) {
         if (ref.mounted) {
-          state = state.copyWith(error: _errorMessage(error));
+          state = state.copyWith(
+            error: _errorMessage(error),
+          );
         }
       } finally {
         if (ref.mounted) {
-          state = state.copyWith(isLoading: false);
+          state = state.copyWith(
+            isLoading: false,
+          );
         }
       }
     });
@@ -302,7 +327,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // HISTORY CACHE
   // ===================================================
 
-  List<SavingsMovement> historyForGoal(String goalId) {
+  List<SavingsMovement> historyForGoal(
+    String goalId,
+  ) {
     return state.historyForGoal(goalId);
   }
 
@@ -314,42 +341,58 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // LOAD HISTORY
   // ===================================================
 
-  Future<List<SavingsMovement>> loadMovementHistory(String goalId) {
+  Future<List<SavingsMovement>> loadMovementHistory(
+    String goalId,
+  ) {
     return _serialized(() async {
       if (!ref.mounted) {
         return <SavingsMovement>[];
       }
 
       state = state.copyWith(
-        loadingHistoryIds: {...state.loadingHistoryIds, goalId},
+        loadingHistoryIds: {
+          ...state.loadingHistoryIds,
+          goalId,
+        },
         clearError: true,
       );
 
       try {
-        final history = await _repository.getMovementHistory(goalId);
+        final history = await _repository.getMovementHistory(
+          goalId,
+        );
 
         final sorted = _sortedHistory(history);
 
         if (ref.mounted) {
           state = state.copyWith(
-            historyCache: {...state.historyCache, goalId: sorted},
+            historyCache: {
+              ...state.historyCache,
+              goalId: sorted,
+            },
           );
         }
 
         return sorted;
       } catch (error) {
         if (ref.mounted) {
-          state = state.copyWith(error: _errorMessage(error));
+          state = state.copyWith(
+            error: _errorMessage(error),
+          );
         }
 
         rethrow;
       } finally {
         if (ref.mounted) {
-          final loading = {...state.loadingHistoryIds};
+          final loading = {
+            ...state.loadingHistoryIds,
+          };
 
           loading.remove(goalId);
 
-          state = state.copyWith(loadingHistoryIds: loading);
+          state = state.copyWith(
+            loadingHistoryIds: loading,
+          );
         }
       }
     });
@@ -359,13 +402,20 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // MUTATION HELPER
   // ===================================================
 
-  Future<T> _performMutation<T>(Future<T> Function() operation) {
+  Future<T> _performMutation<T>(
+    Future<T> Function() operation,
+  ) {
     return _serialized(() async {
       if (!ref.mounted) {
-        throw StateError('Pengelola tabungan sudah ditutup.');
+        throw StateError(
+          'Pengelola tabungan sudah ditutup.',
+        );
       }
 
-      state = state.copyWith(isSaving: true, clearError: true);
+      state = state.copyWith(
+        isSaving: true,
+        clearError: true,
+      );
 
       try {
         final result = await operation();
@@ -379,13 +429,17 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
         return result;
       } catch (error) {
         if (ref.mounted) {
-          state = state.copyWith(error: _errorMessage(error));
+          state = state.copyWith(
+            error: _errorMessage(error),
+          );
         }
 
         rethrow;
       } finally {
         if (ref.mounted) {
-          state = state.copyWith(isSaving: false);
+          state = state.copyWith(
+            isSaving: false,
+          );
         }
       }
     });
@@ -396,7 +450,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<SavingsGoal> createGoal(SavingsGoal goal) {
-    return _performMutation(() => _repository.createGoal(goal));
+    return _performMutation(
+      () => _repository.createGoal(goal),
+    );
   }
 
   // ===================================================
@@ -404,7 +460,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<SavingsGoal> saveGoal(SavingsGoal goal) {
-    return _performMutation(() => _repository.saveGoal(goal));
+    return _performMutation(
+      () => _repository.saveGoal(goal),
+    );
   }
 
   // ===================================================
@@ -412,7 +470,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<SavingsGoal> updateGoal(SavingsGoal goal) {
-    return _performMutation(() => _repository.updateGoal(goal));
+    return _performMutation(
+      () => _repository.updateGoal(goal),
+    );
   }
 
   Future<SavingsGoal> editGoal(SavingsGoal goal) {
@@ -430,7 +490,12 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
     DateTime? date,
   }) {
     return _performMutation(
-      () => _repository.addSavings(goalId, amount, note: note, date: date),
+      () => _repository.addSavings(
+        goalId,
+        amount,
+        note: note,
+        date: date,
+      ),
     );
   }
 
@@ -445,7 +510,12 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
     DateTime? date,
   }) {
     return _performMutation(
-      () => _repository.withdrawSavings(goalId, amount, note: note, date: date),
+      () => _repository.withdrawSavings(
+        goalId,
+        amount,
+        note: note,
+        date: date,
+      ),
     );
   }
 
@@ -454,7 +524,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<SavingsGoal> archiveGoal(String goalId) {
-    return _performMutation(() => _repository.archiveGoal(goalId));
+    return _performMutation(
+      () => _repository.archiveGoal(goalId),
+    );
   }
 
   // ===================================================
@@ -462,7 +534,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<SavingsGoal> restoreGoal(String goalId) {
-    return _performMutation(() => _repository.restoreGoal(goalId));
+    return _performMutation(
+      () => _repository.restoreGoal(goalId),
+    );
   }
 
   // ===================================================
@@ -470,7 +544,9 @@ class SavingsV2Notifier extends Notifier<SavingsV2State> {
   // ===================================================
 
   Future<bool> deleteGoal(String goalId) {
-    return _performMutation(() => _repository.deleteGoal(goalId));
+    return _performMutation(
+      () => _repository.deleteGoal(goalId),
+    );
   }
 
   // ===================================================

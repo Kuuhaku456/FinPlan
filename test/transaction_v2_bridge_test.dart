@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:celeng_id/data/transaction_repository.dart';
-import 'package:celeng_id/models/finance_transaction.dart';
 import 'package:celeng_id/state/transaction_notifier.dart';
 import 'package:celeng_id/state/transaction_riverpod_v2.dart';
 

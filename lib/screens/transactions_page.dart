@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/money.dart';
-
 import '../models/finance_transaction.dart';
-
 import '../state/transaction_notifier.dart';
 
 import '../features/transactions/presentation/widgets/transaction_summary_card.dart';
@@ -14,10 +12,12 @@ import 'add_transaction_page.dart';
 // =====================================================
 // FINPLAN - TRANSACTIONS PAGE
 // =====================================================
+// Menggunakan Riverpod secara langsung.
+// Tidak membutuhkan parameter TransactionController.
+// =====================================================
 
 class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({super.key});
-
 
   @override
   ConsumerState<TransactionsPage> createState() {
@@ -49,19 +49,16 @@ class _HistoryEntry {
 // =====================================================
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
-  // =====================================================
+  // ===================================================
   // COLORS
-  // =====================================================
+  // ===================================================
 
   static const Color _green = Color(0xFF059669);
-
-  static const Color _darkGreen = Color(0xFF064E3B);
-
   static const Color _red = Color(0xFFEF4444);
 
-  // =====================================================
+  // ===================================================
   // MONTHS & DAYS
-  // =====================================================
+  // ===================================================
 
   static const List<String> _months = [
     'Januari',
@@ -88,15 +85,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     'Minggu',
   ];
 
-  // =====================================================
-  // CONTROLLERS
-  // =====================================================
+  // ===================================================
+  // SCROLL CONTROLLER
+  // ===================================================
 
   final ScrollController _scrollController = ScrollController();
 
-  // =====================================================
+  // ===================================================
   // INITIAL STATE
-  // =====================================================
+  // ===================================================
 
   @override
   void initState() {
@@ -111,22 +108,21 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     });
   }
 
-  // =====================================================
+  // ===================================================
   // DISPOSE
-  // =====================================================
+  // ===================================================
 
   @override
   void dispose() {
     _scrollController.removeListener(_handleScroll);
-
     _scrollController.dispose();
 
     super.dispose();
   }
 
-  // =====================================================
+  // ===================================================
   // PAGINATION SCROLL
-  // =====================================================
+  // ===================================================
 
   void _handleScroll() {
     if (!_scrollController.hasClients) {
@@ -149,9 +145,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     }
   }
 
-  // =====================================================
+  // ===================================================
   // DATE FORMAT
-  // =====================================================
+  // ===================================================
 
   String _formatMonth(DateTime date) {
     return '${_months[date.month - 1]} ${date.year}';
@@ -164,9 +160,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         '${date.year}';
   }
 
-  // =====================================================
+  // ===================================================
   // MONTH NAVIGATION
-  // =====================================================
+  // ===================================================
 
   void _changeMonth(int offset) {
     final currentMonth = ref.read(transactionStateProvider).selectedMonth;
@@ -184,26 +180,23 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     ref.read(transactionStateProvider.notifier).selectMonth(newMonth);
   }
 
-  // =====================================================
+  // ===================================================
   // OPEN ADD / EDIT TRANSACTION
-  // =====================================================
+  // ===================================================
 
   Future<void> _openTransactionForm({FinanceTransaction? transaction}) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) {
-          return AddTransactionPage(
-            
-            transaction: transaction,
-          );
+          return AddTransactionPage(transaction: transaction);
         },
       ),
     );
   }
 
-  // =====================================================
+  // ===================================================
   // SHOW SNACKBAR
-  // =====================================================
+  // ===================================================
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -215,9 +208,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       );
   }
 
-  // =====================================================
+  // ===================================================
   // DELETE TRANSACTION
-  // =====================================================
+  // ===================================================
 
   Future<void> _confirmDelete(FinanceTransaction transaction) async {
     final transactionId = transaction.id;
@@ -241,7 +234,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-
             children: [
               Text(
                 transaction.description,
@@ -261,7 +253,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               const SizedBox(height: 12),
 
               const Text(
-                'Transaksi yang dihapus tidak dapat dikembalikan.',
+                'Transaksi yang dihapus tidak dapat '
+                'dikembalikan.',
                 style: TextStyle(color: _red, fontSize: 12),
               ),
             ],
@@ -272,7 +265,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-
               child: const Text('Batal'),
             ),
 
@@ -281,11 +273,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 backgroundColor: _red,
                 foregroundColor: Colors.white,
               ),
-
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-
               child: const Text('Hapus'),
             ),
           ],
@@ -314,9 +304,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     }
   }
 
-  // =====================================================
+  // ===================================================
   // TRANSACTION ICON
-  // =====================================================
+  // ===================================================
 
   IconData _transactionIcon(FinanceTransaction transaction) {
     if (transaction.type == TransactionType.income) {
@@ -350,9 +340,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return Icons.north_east_rounded;
   }
 
-  // =====================================================
+  // ===================================================
   // GROUP HISTORY BY DATE
-  // =====================================================
+  // ===================================================
 
   List<_HistoryEntry> _buildHistory(List<FinanceTransaction> transactions) {
     final result = <_HistoryEntry>[];
@@ -372,9 +362,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return result;
   }
 
-  // =====================================================
+  // ===================================================
   // MONTH SELECTOR
-  // =====================================================
+  // ===================================================
 
   Widget _buildMonthSelector(TransactionViewState state) {
     final theme = Theme.of(context);
@@ -396,9 +386,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         children: [
           IconButton(
             tooltip: 'Bulan sebelumnya',
-
             icon: const Icon(Icons.chevron_left_rounded, size: 28),
-
             onPressed: () {
               _changeMonth(-1);
             },
@@ -422,7 +410,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 Text(
                   _formatMonth(state.selectedMonth),
                   textAlign: TextAlign.center,
-
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -434,9 +421,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
           IconButton(
             tooltip: 'Bulan berikutnya',
-
             icon: const Icon(Icons.chevron_right_rounded, size: 28),
-
             onPressed: () {
               _changeMonth(1);
             },
@@ -446,9 +431,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
+  // ===================================================
   // DATE HEADER
-  // =====================================================
+  // ===================================================
 
   Widget _buildDateHeader(DateTime date) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -465,7 +450,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           Expanded(
             child: Text(
               _formatDate(date),
-
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -478,9 +462,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
+  // ===================================================
   // TRANSACTION CARD
-  // =====================================================
+  // ===================================================
 
   Widget _buildTransactionCard(FinanceTransaction transaction) {
     final theme = Theme.of(context);
@@ -518,13 +502,17 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
             child: Row(
               children: [
-                // ICON
+                // =====================================
+                // TRANSACTION ICON
+                // =====================================
+
                 Container(
                   width: 46,
                   height: 46,
 
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
+
                     borderRadius: BorderRadius.circular(15),
                   ),
 
@@ -533,7 +521,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
                 const SizedBox(width: 12),
 
-                // DESCRIPTION
+                // =====================================
+                // TRANSACTION DESCRIPTION
+                // =====================================
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -568,7 +558,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
                 const SizedBox(width: 8),
 
-                // AMOUNT
+                // =====================================
+                // TRANSACTION AMOUNT
+                // =====================================
                 Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -576,11 +568,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     children: [
                       FittedBox(
                         fit: BoxFit.scaleDown,
+
                         alignment: Alignment.centerRight,
 
                         child: Text(
                           amountText,
-
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -603,7 +595,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   ),
                 ),
 
+                // =====================================
                 // ACTION MENU
+                // =====================================
                 PopupMenuButton<_TransactionAction>(
                   tooltip: 'Opsi transaksi',
 
@@ -657,9 +651,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
+  // ===================================================
   // PAGINATION FOOTER
-  // =====================================================
+  // ===================================================
 
   Widget _buildPaginationFooter(TransactionViewState state) {
     if (state.isLoadingMore) {
@@ -697,6 +691,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
           style: TextStyle(
             fontSize: 12,
+
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -704,9 +699,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
+  // ===================================================
   // EMPTY STATE
-  // =====================================================
+  // ===================================================
 
   Widget _buildEmptyState() {
     final scheme = Theme.of(context).colorScheme;
@@ -739,7 +734,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
             const Text(
               'Belum Ada Transaksi',
-
               textAlign: TextAlign.center,
 
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
@@ -749,7 +743,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
             Text(
               'Mulai catat pemasukan dan pengeluaranmu.',
-
               textAlign: TextAlign.center,
 
               style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
@@ -777,9 +770,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
+  // ===================================================
   // ERROR BANNER
-  // =====================================================
+  // ===================================================
 
   Widget _buildErrorBanner(String error) {
     return Container(
@@ -815,26 +808,32 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  // =====================================================
-  // BUILD
-  // =====================================================
+  // ===================================================
+  // MAIN BUILD
+  // ===================================================
 
   @override
   Widget build(BuildContext context) {
+    // =================================================
+    // TRANSACTION STATE
+    // =================================================
+
     final state = ref.watch(transactionStateProvider);
 
     final theme = Theme.of(context);
 
-    // Filter transaksi berdasarkan bulan aktif.
     final transactions = state.transactions.where((transaction) {
       return transaction.date.year == state.selectedMonth.year &&
           transaction.date.month == state.selectedMonth.month;
     }).toList();
 
-    // Kelompokkan transaksi berdasarkan tanggal.
     final historyEntries = _buildHistory(transactions);
 
     final hasTransactions = transactions.isNotEmpty;
+
+    // =================================================
+    // MAIN SCAFFOLD
+    // =================================================
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -852,9 +851,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           physics: const AlwaysScrollableScrollPhysics(),
 
           slivers: [
-            // =================================================
+            // =========================================
             // HEADER
-            // =================================================
+            // =========================================
 
             SliverToBoxAdapter(
               child: Padding(
@@ -894,21 +893,29 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
                     const SizedBox(height: 16),
 
+                    // =================================
                     // MONTH SELECTOR
+                    // =================================
                     _buildMonthSelector(state),
 
                     const SizedBox(height: 14),
 
+                    // =================================
                     // TRANSACTION SUMMARY
+                    // =================================
                     TransactionSummaryCard(
                       totalIncome: state.totalIncome,
+
                       totalExpense: state.totalExpense,
+
                       transactionCount: state.transactionCount,
                     ),
 
                     const SizedBox(height: 25),
 
+                    // =================================
                     // HISTORY HEADER
+                    // =================================
                     Row(
                       children: [
                         const Expanded(
@@ -927,6 +934,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
                           style: TextStyle(
                             fontSize: 12,
+
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -937,9 +945,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               ),
             ),
 
-            // =================================================
-            // ERROR
-            // =================================================
+            // =========================================
+            // ERROR STATE
+            // =========================================
             if (state.error != null)
               SliverToBoxAdapter(
                 child: Padding(
@@ -952,27 +960,27 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 ),
               ),
 
-            // =================================================
-            // LOADING
-            // =================================================
+            // =========================================
+            // LOADING STATE
+            // =========================================
             if (state.isLoading && !hasTransactions)
               const SliverFillRemaining(
                 hasScrollBody: false,
 
                 child: Center(child: CircularProgressIndicator()),
               )
-            // =================================================
+            // =========================================
             // EMPTY STATE
-            // =================================================
+            // =========================================
             else if (!hasTransactions)
               SliverFillRemaining(
                 hasScrollBody: false,
 
                 child: _buildEmptyState(),
               )
-            // =================================================
+            // =========================================
             // TRANSACTION HISTORY
-            // =================================================
+            // =========================================
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
@@ -997,9 +1005,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ),
       ),
 
-      // =====================================================
+      // =================================================
       // ADD TRANSACTION BUTTON
-      // =====================================================
+      // =================================================
       floatingActionButton: FloatingActionButton.extended(
         onPressed: state.isSaving
             ? null
@@ -1008,6 +1016,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               },
 
         backgroundColor: _green,
+
         foregroundColor: Colors.white,
 
         icon: const Icon(Icons.add_rounded),
@@ -1021,3 +1030,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 }
+
+
+

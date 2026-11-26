@@ -12,24 +12,8 @@ import 'package:celeng_id/state/savings_controller.dart';
 import 'package:celeng_id/state/savings_notifier.dart';
 
 // ======================================================
-// FINPLAN - NAVIGATION WIDGET TEST
-// VERSI REVISI
-// ======================================================
-//
-// Pengujian:
-// 1. Navigasi menu pertama Planner (Anggaran).
-// 2. Navigasi Kantong Tabungan.
-// 3. Navigasi Simulasi Sisa Uang.
-// 4. Navigasi Profil dan Settings.
-// 5. Perpindahan state empat tab.
-// 6. Validasi index navigasi.
-//
-// Menggunakan repository sementara.
-// Tidak mengubah data pengguna.
-// ======================================================
-
-// ======================================================
-// 1. MOCK SAVINGS REPOSITORY
+// FINPLAN NAVIGATION WIDGET TEST V3
+// Compatible with Smart Balance
 // ======================================================
 
 class _EmptySavingsRepository extends SavingsRepository {
@@ -40,7 +24,7 @@ class _EmptySavingsRepository extends SavingsRepository {
 }
 
 // ======================================================
-// 2. HELPER MEMBUKA PLANNER
+// HELPER: PLANNER
 // ======================================================
 
 Future<void> _pumpPlanner(
@@ -86,17 +70,31 @@ Future<void> _pumpPlanner(
 }
 
 // ======================================================
-// 3. MAIN TEST
+// HELPER: TAP VISIBLE WIDGET
+// ======================================================
+
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  expect(finder, findsOneWidget);
+
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+// ======================================================
+// MAIN TEST
 // ======================================================
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // ====================================================
-  // TEST 1: MENU ANGGARAN
+  // TEST 1: ANGGARAN
   // ====================================================
 
-  testWidgets('Menu pertama Planner membuka fitur Anggaran', (tester) async {
+  testWidgets('Menu Anggaran Planner membuka fitur Anggaran', (tester) async {
     var opened = 0;
 
     await _pumpPlanner(
@@ -108,45 +106,30 @@ void main() {
       onOpenSisaUang: () {},
     );
 
-    // Pastikan halaman Planner tampil.
     expect(find.text('Atur Keuanganmu'), findsOneWidget);
 
-    // Cari GridView menu Planner.
-    //
-    // Tidak mencari teks "Anggaran" secara langsung,
-    // karena label dapat berubah.
-    final menuGrid = find.byType(GridView);
+    // Cari menu berdasarkan judul,
+    // bukan urutan pertama GridView.
 
-    // Scroll sampai grid menu ditemukan.
+    final budgetMenu = find.descendant(
+      of: find.byType(GridView),
+      matching: find.text('Anggaran'),
+    );
+
     await tester.scrollUntilVisible(
-      menuGrid,
-      250,
+      budgetMenu,
+      200,
       scrollable: find.byType(Scrollable).first,
-      maxScrolls: 20,
+      maxScrolls: 30,
     );
 
     await tester.pumpAndSettle();
 
-    expect(menuGrid, findsOneWidget);
+    expect(budgetMenu, findsOneWidget);
+    expect(opened, 0);
 
-    // Cari tombol menu pertama dalam grid.
-    //
-    // Berdasarkan struktur PlannerHubPage,
-    // menu pertama menggunakan callback onOpenBudget.
-    final firstMenuButton = find
-        .descendant(of: menuGrid, matching: find.byType(InkWell))
-        .first;
+    await _tapVisible(tester, budgetMenu);
 
-    await tester.ensureVisible(firstMenuButton);
-
-    await tester.pumpAndSettle();
-
-    // Tekan tombol menu pertama.
-    await tester.tap(firstMenuButton);
-
-    await tester.pump();
-
-    // Pastikan callback Anggaran terpanggil.
     expect(opened, 1);
   });
 
@@ -170,13 +153,9 @@ void main() {
 
     final savingsButton = find.text('Buka Kantong Tabungan');
 
-    await tester.ensureVisible(savingsButton);
+    expect(opened, 0);
 
-    await tester.pumpAndSettle();
-
-    await tester.tap(savingsButton);
-
-    await tester.pump();
+    await _tapVisible(tester, savingsButton);
 
     expect(opened, 1);
   });
@@ -199,13 +178,9 @@ void main() {
 
     final simulatorButton = find.text('Uang Sampai Gajian');
 
-    await tester.ensureVisible(simulatorButton);
+    expect(opened, 0);
 
-    await tester.pumpAndSettle();
-
-    await tester.tap(simulatorButton);
-
-    await tester.pump();
+    await _tapVisible(tester, simulatorButton);
 
     expect(opened, 1);
   });
@@ -248,24 +223,23 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Pastikan profil tampil.
     expect(find.text('Profil'), findsOneWidget);
 
     expect(find.text('Filipus'), findsOneWidget);
 
     // Buka Settings.
+
     final settingsButton = find.text('Pengaturan');
 
-    await tester.ensureVisible(settingsButton);
-
-    await tester.tap(settingsButton);
+    await _tapVisible(tester, settingsButton);
 
     expect(settingsOpened, 1);
 
     // Buka Edit Profil.
+
     final editButton = find.byTooltip('Edit profil');
 
-    await tester.tap(editButton);
+    await _tapVisible(tester, editButton);
 
     expect(editOpened, 1);
   });
@@ -282,24 +256,29 @@ void main() {
     final notifier = container.read(financeShellUiProvider.notifier);
 
     // Home.
+
     expect(container.read(financeShellUiProvider).selectedIndex, 0);
 
     // Planner.
+
     notifier.selectTab(1);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 1);
 
     // Transaksi.
+
     notifier.selectTab(2);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 2);
 
     // Profil.
+
     notifier.selectTab(3);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 3);
 
     // Kembali ke Home.
+
     notifier.selectTab(0);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 0);
@@ -316,22 +295,24 @@ void main() {
 
     final notifier = container.read(financeShellUiProvider.notifier);
 
-    // Pilih tab Transaksi.
     notifier.selectTab(2);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 2);
 
     // Index negatif.
+
     notifier.selectTab(-1);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 2);
 
-    // Index lebih besar dari jumlah tab.
+    // Index melebihi jumlah tab.
+
     notifier.selectTab(4);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 2);
 
     // Index yang sama.
+
     notifier.selectTab(2);
 
     expect(container.read(financeShellUiProvider).selectedIndex, 2);
